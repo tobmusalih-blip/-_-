@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>الوحش — محسّن DNS</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080d10;--card:#111b21;--c2:#0e181d;--tx:#edf9f4;--mu:#78929d;
+  --ac:#00f5a0;--cyan:#00d9f5;--wr:#ffc247;--bd:#ff4d68;--ln:#1e5b61;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0)}
+body{
+  margin:0 auto;max-width:560px;min-height:100%;padding:10px 12px calc(88px + env(safe-area-inset-bottom,0));
+  background:
+    linear-gradient(135deg,rgba(0,245,160,.025) 25%,transparent 25%) 0 0/42px 42px,
+    radial-gradient(circle at 50% -12%,#12302f 0,#080d10 44%,#080d10 100%);
+  color:var(--tx);font:400 15px/1.5 Cairo,Tahoma,sans-serif;
+}
+button,select,input{font-family:inherit}
+button{cursor:pointer}
+.sub{color:var(--mu);font-size:11px}
+.chip{
+  display:inline-block;padding:3px 10px;border:1px solid #24535a;border-radius:999px;
+  background:#0c171b;color:#91aab1;font-size:11px
+}
+.chip.on{color:var(--ac);border-color:rgba(0,245,160,.65);box-shadow:0 0 12px rgba(0,245,160,.12)}
+.chip.wr{color:var(--wr);border-color:rgba(255,194,71,.55)}
+.chip.connected{color:var(--ac);border-color:var(--ac);box-shadow:0 0 12px rgba(0,245,160,.18)}
+.chip.disconnected{color:#93a6aa;border-color:#375159}
+.card{
+  position:relative;margin-bottom:10px;padding:12px;
+  border:1px solid rgba(0,217,245,.22);
+  background:linear-gradient(145deg,rgba(20,33,40,.98),rgba(10,18,22,.98));
+  box-shadow:inset 0 0 22px rgba(0,217,245,.035),0 5px 18px rgba(0,0,0,.28);
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 14px),calc(100% - 14px) 100%,14px 100%,0 calc(100% - 14px),0 14px);
+}
+.card:before,.card:after{content:"";position:absolute;width:24px;height:1px;background:var(--cyan);opacity:.55}
+.card:before{top:0;left:18px}.card:after{bottom:0;right:18px}
+.card h2{
+  margin:0 0 8px;color:#dbe9eb;font-size:14px;font-weight:800;
+  display:flex;justify-content:space-between;align-items:center
+}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(44,95,103,.35)}
+.row:last-child{border:0}
+.good{color:var(--ac)!important}.bad{color:var(--bd)!important}.warn{color:var(--wr)!important}
+canvas{width:100%;display:block}
+select,input[type=text]{
+  background:#0a1519;color:var(--tx);border:1px solid #28515a;border-radius:7px;
+  padding:7px 8px;font-size:13px
+}
+.sw{position:relative;width:48px;height:26px;display:inline-block}
+.sw input{opacity:0;width:0;height:0}
+.sw i{
+  position:absolute;inset:0;border:1px solid #356069;border-radius:99px;
+  background:#17272d;box-shadow:inset 0 0 8px rgba(0,0,0,.7);transition:.25s
+}
+.sw i:before{
+  content:"";position:absolute;width:18px;height:18px;top:3px;right:4px;border-radius:50%;
+  background:#91a7ab;box-shadow:0 1px 5px #000;transition:.25s
+}
+.sw input:checked+i{
+  background:linear-gradient(90deg,#08a77a,#27f5ad);border-color:#51ffc4;
+  box-shadow:0 0 12px rgba(0,245,160,.38)
+}
+.sw input:checked+i:before{right:25px;background:#eafff7}
+.btn{
+  border:1px solid #2b686e;border-radius:7px;background:#102126;color:#dcebea;
+  padding:6px 12px;font-size:12px
+}
+.btn.p{
+  border:0;background:linear-gradient(135deg,#18a974,var(--ac));color:#06130e;
+  font-weight:800
+}
+#sheet{position:fixed;inset:0;background:rgba(2,7,9,.82);display:none;align-items:flex-end;z-index:40;backdrop-filter:blur(5px)}
+#sheet.open{display:flex}
+#sb{
+  width:100%;max-width:560px;margin-inline:auto;max-height:85vh;overflow:auto;
+  border:1px solid rgba(0,245,160,.32);border-bottom:0;border-radius:16px 16px 0 0;
+  background:linear-gradient(145deg,#132128,#091114);
+  box-shadow:0 -10px 36px rgba(0,245,160,.09);padding:14px 14px calc(20px + env(safe-area-inset-bottom,0))
+}
+#sb h3{margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;color:var(--ac)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 5px;text-align:right;border-bottom:1px solid rgba(42,91,98,.45);white-space:nowrap}
+th{color:#86aaa9;font-weight:700}
+.bench-filters{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px}
+.bench-filters .btn{flex:none;padding:5px 9px;color:#91a8ad}
+.bench-filters .btn.active{border-color:var(--ac);color:var(--ac);background:rgba(0,245,160,.09)}
+.bench-progress{margin:5px 0 10px}
+.bench-progress-label{display:flex;justify-content:space-between;margin-bottom:5px;color:#a6c1c1;font-size:11px}
+.bench-progress-track{height:5px;overflow:hidden;border-radius:99px;background:#1a3035}
+.bench-progress-fill{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--cyan),var(--ac));box-shadow:0 0 10px rgba(0,245,160,.55);transition:width .18s}
+.bench-table{min-width:450px}
+.bench-table td:nth-child(3),.bench-table td:nth-child(4),.bench-table td:nth-child(5){font-variant-numeric:tabular-nums}
+#toast{
+  position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0));left:50%;z-index:50;
+  transform:translate(-50%,12px);max-width:90%;text-align:center;
+  background:#0f211d;border:1px solid var(--ac);border-radius:999px;padding:8px 16px;
+  color:#eafff7;font-size:13px;opacity:0;pointer-events:none;transition:.25s
+}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+
+header{
+  position:relative;height:92px;margin-bottom:9px;display:flex;align-items:center;justify-content:flex-start;
+  border-bottom:1px solid rgba(0,217,245,.22);
+  background:linear-gradient(90deg,transparent,rgba(0,217,245,.035),transparent)
+}
+header:after{
+  content:"";position:absolute;bottom:-1px;right:8%;left:8%;height:1px;
+  background:linear-gradient(90deg,transparent,var(--cyan),var(--ac),transparent)
+}
+.brand{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;text-align:center}
+.brand h1{
+  margin:-3px 0 -5px;color:#00f18e;font-size:34px;line-height:1.15;font-weight:800;
+  text-shadow:0 0 10px rgba(0,245,160,.55),0 0 24px rgba(0,245,160,.18)
+}
+.brand .sub{color:#b8c9c7;font-size:11px;white-space:nowrap}
+.beast{
+  width:56px;height:56px;margin-inline-end:8px;filter:drop-shadow(0 0 7px rgba(0,245,160,.5))
+}
+.hb{
+  position:absolute;left:0;top:27px;width:38px;height:38px;border:0;background:transparent;
+  color:var(--cyan);font-size:28px;text-shadow:0 0 9px var(--cyan)
+}
+header>div:first-child{position:absolute;right:0;top:30px;text-align:right}
+header>div:first-child .sub{max-width:130px}
+
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:9px;margin-bottom:10px}
+.two .card{margin:0;height:258px;padding:10px}
+.nodes{
+  width:100%;height:116px;margin:2px auto 0;max-height:none;
+  filter:drop-shadow(0 0 5px rgba(0,217,245,.48))
+}
+.nodes *{stroke:var(--cyan);fill:#10242a;stroke-width:1.35}
+.nodes circle:nth-of-type(1){fill:#174a4a;stroke:var(--ac);stroke-width:2}
+.nodes path{fill:none;stroke:rgba(0,217,245,.72);stroke-width:1.1}
+.server-status{text-align:center;margin:-1px 0 7px}
+.server-status .chip{background:linear-gradient(90deg,rgba(0,217,245,.08),rgba(0,245,160,.12));color:#3afaa9}
+.server-meta{display:flex;justify-content:space-between;gap:4px}
+.server-meta .sub{line-height:1.45}
+.server-meta b{color:#e8f8f4}
+.m3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px;text-align:center}
+.m3 div{border:1px solid rgba(39,104,110,.32);border-radius:6px;background:#0a1418;padding:5px 2px}
+.m3 b{display:block;font-size:15px;color:#dff8ef}.m3 span{font-size:9px;color:var(--mu)}
+
+.stat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:center;margin:-2px 0 4px}
+.stat b{display:inline-block;font-size:27px;font-weight:800;line-height:.95;font-variant-numeric:tabular-nums}
+.stat>div{min-width:0}.stat span{font-size:10px;color:var(--mu)}
+.stat>div:first-child b{color:#eaf8f7}.stat>div:first-child:after{content:" ms"}
+.stat>div:last-child b{color:var(--ac)}.stat>div:last-child:after{content:" ms"}
+.stat>div:after{display:inline-block;margin-inline-start:3px;color:var(--mu);font-size:10px}
+.stat b,.stat #dp,.stat #dj{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.stat #dp,.stat #dj{display:block;margin:2px auto 0;height:14px;font-size:11px}
+.two canvas{
+  height:151px;margin-top:1px;border:1px solid rgba(43,111,117,.23);border-radius:5px;
+  background:
+    linear-gradient(90deg,rgba(0,217,245,.025),rgba(0,245,160,.015));
+  box-shadow:inset 0 0 18px rgba(0,217,245,.025)
+}
+.chart-card{overflow:hidden}
+.chart-card .sub:last-child{margin-top:5px;font-size:10px}
+
+.eng{
+  display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;align-items:end;
+  text-align:center;font-size:12px
+}
+.eng>div{border-left:1px solid rgba(48,96,102,.22);min-height:51px}
+.eng>div:last-child{border-left:0}
+.eng select{width:94%;margin-top:3px}
+.eng .sub{color:#7f999f}.eng #ae{height:12px}
+
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{
+  position:relative;min-height:112px;padding:12px 8px 10px;border:1px solid rgba(57,118,125,.48);
+  border-radius:8px;background:
+    radial-gradient(circle at 50% 20%,rgba(0,217,245,.07),transparent 48%),
+    linear-gradient(145deg,#111f25,#0b1519);
+  color:#e4f2ef;text-align:center;font-size:13px;font-weight:800;
+  box-shadow:inset 0 0 16px rgba(0,217,245,.025),0 4px 10px rgba(0,0,0,.18);
+  clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 7px)
+}
+.tile:after{content:"‹";position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#6ce6e5;font-size:24px}
+.tile i{
+  height:38px;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;
+  font-style:normal;font-size:27px;color:var(--cyan);
+  text-shadow:0 0 8px rgba(0,217,245,.7)
+}
+.tile small{display:block;margin-top:2px;color:#8099a0;font-size:10px;font-weight:400}
+.tile.on{border-color:var(--ac);box-shadow:inset 0 0 18px rgba(0,245,160,.08)}
+
+.bar{
+  position:fixed;z-index:30;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(560px,100%);height:82px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0));
+  display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,rgba(8,13,16,.1),rgba(8,13,16,.96) 35%,#080d10);
+  border-top:1px solid rgba(0,217,245,.12)
+}
+#main{
+  flex:1;min-width:0;height:58px;margin:0;padding:8px 10px;border:1px solid #58ffbd;
+  border-radius:8px;background:linear-gradient(135deg,#087c58 0,#12a97a 40%,#24ed9c 100%);
+  color:#03130d;font-size:17px;font-weight:800;
+  box-shadow:0 0 10px rgba(0,245,160,.42),inset 0 0 12px rgba(255,255,255,.12);
+  clip-path:polygon(17px 0,calc(100% - 17px) 0,100% 14px,100% calc(100% - 14px),calc(100% - 17px) 100%,17px 100%,0 calc(100% - 14px),0 14px)
+}
+#main:before{content:"▶";margin-inline-end:9px;font-size:18px}
+#main.run{background:linear-gradient(135deg,#8d2637,#ff4d68);border-color:#ff7185;color:#fff}
+#main.run:before{content:"■"}
+.bb{
+  width:54px;height:58px;padding:0;border:0;background:transparent;color:var(--cyan);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1
+}
+.bb span{font-size:20px;text-shadow:0 0 8px var(--cyan)}
+.bb small{margin-top:5px;color:#91a8ad;font-size:10px}
+
+@media(max-width:420px){
+  body{padding-inline:8px}
+  .two{gap:7px}.two .card{height:250px;padding:8px}
+  .nodes{height:108px}.two canvas{height:145px}
+  .brand h1{font-size:30px}.beast{width:48px;height:48px}
+  .tile{min-height:104px;font-size:12px}.tile i{font-size:24px}
+  #main{font-size:14px}.bb{width:48px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div><span class="chip disconnected" id="conn" title="حالة اتصال VPN">غير متصل</span> <span class="chip" id="st">متوقف</span> <span class="chip wr" id="gm" style="display:none">جلسة لعب</span><div class="sub" id="pf"></div></div>
+  <div class="brand">
+    <svg class="beast" viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 58C20 54 13 45 14 32c-5-3-7-9-6-17l10 6 7-10 7 5 7-5 7 10 10-6c1 8-1 14-6 17 1 13-6 22-18 26Z" fill="none" stroke="#00f5a0" stroke-width="2"/>
+      <path d="M20 29l8 4-7 2m23-6-8 4 7 2M32 24l-5 12 5 5 5-5-5-12Zm-8 21 8-4 8 4M18 35l-5 3m33-3 5 3" fill="none" stroke="#00d9f5" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="23" cy="29" r="2" fill="#00f5a0"/><circle cx="41" cy="29" r="2" fill="#00f5a0"/>
+    </svg>
+    <div><h1>الوحش</h1><div class="sub">أداء أعلى .. لعب أمتع</div></div>
+  </div>
+  <button class="hb" data-a="open" data-v="info" aria-label="القائمة">☰</button>
+</header>
+
+<div class="two">
+  <div class="card">
+    <h2>الخادم النشط</h2>
+    <svg class="nodes" viewBox="0 0 120 100"><path d="M60 50L60 12M60 50L93 31M60 50L93 69M60 50L60 88M60 50L27 69M60 50L27 31"/><circle cx="60" cy="50" r="11"/><circle cx="60" cy="12" r="6"/><circle cx="93" cy="31" r="6"/><circle cx="93" cy="69" r="6"/><circle cx="60" cy="88" r="6"/><circle cx="27" cy="69" r="6"/><circle cx="27" cy="31" r="6"/></svg>
+    <div class="server-status"><span class="chip" id="rt">وضع المراقبة</span></div>
+    <div class="server-meta">
+      <div class="sub">المنطقة الأقرب<br><b id="an"></b><div id="ar"></div></div>
+      <div class="sub" style="text-align:left">زمن الاستجابة<br><b class="good"><span id="ap">--</span> ms</b></div>
+    </div>
+    <div class="m3"><div><b id="aj">--</b><span>Jitter</span></div><div><b id="al">--</b><span>فقد</span></div><div><b id="as">--</b><span>الحالة</span></div></div>
+  </div>
+  <div class="card chart-card">
+    <h2>المنحنى اللحظي</h2>
+    <div class="stat">
+      <div><span>الجيتر</span><b id="jv">--</b><span id="dj" class="sub">ms</span></div>
+      <div><span>البينغ</span><b id="pv" class="good">--</b><span id="dp" class="sub">ms</span></div>
+    </div>
+    <canvas id="cv"></canvas>
+    <div class="sub" style="margin-top:4px"><span style="color:var(--ac)">●</span> البينغ &nbsp; <span style="color:var(--cyan)">●</span> الجيتر</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>المحرك والإعدادات التلقائية</h2>
+  <div class="eng">
+    <div><label class="sw"><input type="checkbox" data-c="auto" id="ca"><i></i></label><div>التبديل التلقائي</div><div class="sub good" id="ae"></div></div>
+    <div><div class="sub">عتبة التحسن</div><select data-c="thr" id="ct"></select></div>
+    <div><div class="sub">فترة التهدئة</div><select data-c="cd" id="cc"></select></div>
+  </div>
+  <div class="row" style="margin-top:8px"><span class="sub" id="cn"></span><span class="chip" id="cl">جاهز</span></div>
+</div>
+
+<div class="card">
+  <h2>البطاقات التكتيكية</h2>
+  <div class="tiles">
+    <button class="tile" data-a="quick"><i>🚀</i>التسريع<small>تحسين الاتصال</small></button>
+    <button class="tile" data-a="open" data-v="bench"><i>☰</i>فحص الخوادم<small>أفضل مسار متاح</small></button>
+    <button class="tile" data-a="game" id="tg"><i>🎮</i>بدء جلسة لعب<small id="tgs">وضع الأداء العالي</small></button>
+    <button class="tile" data-a="open" data-v="net"><i>📶</i>إعدادات الشبكة<small>تخصيص الشبكة</small></button>
+    <button class="tile" data-a="open" data-v="prof"><i>👥</i>إدارة الملفات التعريف<small>إعدادات الألعاب</small></button>
+    <button class="tile" data-a="open" data-v="log"><i>📜</i>عرض السجل<small id="tls">تفاصيل كاملة</small></button>
+  </div>
+</div>
+
+<nav class="bar">
+  <button class="bb" data-a="open" data-v="stats"><span>📊</span><small>إحصائيات</small></button>
+  <button id="main" data-a="main">تشغيل التحسين الفوري</button>
+  <button class="bb" data-a="open" data-v="info"><span>ℹ</span><small>معلومات</small></button>
+</nav>
+
+<div id="sheet" data-a="close"><div id="sb"></div></div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const DOH={
+ 'Cloudflare':'https://1.1.1.1/dns-query',
+ 'Google DNS':'https://dns.google/dns-query',
+ 'Quad9':'https://dns.quad9.net:5053/dns-query',
+ 'NextDNS':'https://dns.nextdns.io/dns-query',
+ 'AdGuard':'https://dns.adguard-dns.com/dns-query',
+ 'OpenDNS':'https://doh.opendns.com/dns-query',
+ 'Control D':'https://freedns.controld.com/p0',
+ 'CleanBrowsing':'https://doh.cleanbrowsing.org/doh/family-filter/'
+};
+const SV=[
+ ['cf','Cloudflare','Frankfurt DE','Europe','1.1.1.1','1.0.0.1'],
+ ['gg','Google DNS','Amsterdam NL','Europe','8.8.8.8','8.8.4.4'],
+ ['q9','Quad9','Zurich CH','Europe','9.9.9.9','149.112.112.112'],
+ ['od','OpenDNS','London UK','Europe','208.67.222.222','208.67.220.220'],
+ ['nx','NextDNS','Paris FR','Europe','45.90.28.0','45.90.30.0'],
+ ['ag','AdGuard','Nicosia CY','Europe','94.140.14.14','94.140.15.15'],
+ ['cf-dxb','Cloudflare','Dubai AE','MENA','1.1.1.1','1.0.0.1'],
+ ['cf-tyo','Cloudflare','Tokyo JP','Asia','1.1.1.1','1.0.0.1'],
+ ['cf-nyc','Cloudflare','New York US','North America','1.1.1.1','1.0.0.1'],
+ ['gg-lon','Google DNS','London UK','Europe','8.8.8.8','8.8.4.4'],
+ ['gg-nyc','Google DNS','New York US','North America','8.8.8.8','8.8.4.4'],
+ ['gg-sin','Google DNS','Singapore SG','Asia','8.8.8.8','8.8.4.4'],
+ ['q9-ruh','Quad9','Riyadh SA','MENA','9.9.9.9','149.112.112.112'],
+ ['q9-dal','Quad9','Dallas US','North America','9.9.9.9','149.112.112.112'],
+ ['q9-tyo','Quad9','Tokyo JP','Asia','9.9.9.9','149.112.112.112'],
+ ['od-ist','OpenDNS','Istanbul TR','MENA','208.67.222.222','208.67.220.220'],
+ ['od-nyc','OpenDNS','New York US','North America','208.67.222.222','208.67.220.220'],
+ ['od-sin','OpenDNS','Singapore SG','Asia','208.67.222.222','208.67.220.220'],
+ ['nx-dxb','NextDNS','Dubai AE','MENA','45.90.28.0','45.90.30.0'],
+ ['nx-tor','NextDNS','Toronto CA','North America','45.90.28.0','45.90.30.0'],
+ ['nx-tyo','NextDNS','Tokyo JP','Asia','45.90.28.0','45.90.30.0'],
+ ['ag-ruh','AdGuard','Riyadh SA','MENA','94.140.14.14','94.140.15.15'],
+ ['ag-lax','AdGuard','Los Angeles US','North America','94.140.14.14','94.140.15.15'],
+ ['ag-sin','AdGuard','Singapore SG','Asia','94.140.14.14','94.140.15.15'],
+ ['cd-fra','Control D','Frankfurt DE','Europe','76.76.2.0','76.76.2.1'],
+ ['cd-ist','Control D','Istanbul TR','MENA','76.76.2.0','76.76.2.1'],
+ ['cd-nyc','Control D','New York US','North America','76.76.2.0','76.76.2.1'],
+ ['cd-tyo','Control D','Tokyo JP','Asia','76.76.2.0','76.76.2.1'],
+ ['cb-par','CleanBrowsing','Paris FR','Europe','185.228.168.9','185.228.169.9'],
+ ['cb-dxb','CleanBrowsing','Dubai AE','MENA','185.228.168.9','185.228.169.9'],
+ ['cb-dal','CleanBrowsing','Dallas US','North America','185.228.168.9','185.228.169.9'],
+ ['cb-sin','CleanBrowsing','Singapore SG','Asia','185.228.168.9','185.228.169.9']
+].map(a=>{
+ const v={id:a[0],n:a[1],name:a[1],r:a[2],region:a[2],group:a[3],ip:a[4],primaryIp:a[4],secondaryIp:a[5],enabled:true,dohUrl:DOH[a[1]],ep:null,ej:0,last:null,pings:[],jHistory:[],lw:[],loss:0};
+ Object.defineProperty(v,'on',{get(){return this.enabled},set(value){this.enabled=value}});
+ return v;
+});
+const get=id=>SV.find(v=>v.id===id);
+const S={run:false,auto:true,thr:10,cd:30,interval:2000,game:false,act:'gg',lastSw:0,streak:0,cand:null,imp:0,
+ hp:[],hj:[],raw:null,probes:0,successes:0,switches:0,gain:0,sumP:0,sumJ:0,minP:1e9,maxP:0,since:0,runMs:0,log:[],view:null,bench:null,benchProgress:null,benchFilter:'all',pi:0,timer:null};
+const PR=[
+ {n:'افتراضي',thr:10,cd:30,on:SV.map(v=>v.id)},
+ {n:'ألعاب تنافسية',thr:5,cd:15,on:['cf','gg','nx']},
+ {n:'مستقر (بث)',thr:20,cd:60,on:['cf','q9','gg']}
+];
+const STORAGE_KEY='alwahsh-state-v1';
+let lastStoredState=null;
+function restorePersistentState(){
+ let raw;
+ try{raw=localStorage.getItem(STORAGE_KEY)}catch(error){console.error('State restore failed',error);toast('تعذر استعادة الحالة المحفوظة');return}
+ if(!raw)return;
+ try{
+  const data=JSON.parse(raw),ids=new Set(SV.map(v=>v.id));
+  if(!data||typeof data!=='object')throw new Error('Invalid saved state');
+  const custom=Array.isArray(data.customProfiles)?data.customProfiles.filter(p=>
+   p&&typeof p.n==='string'&&p.n.trim()&&[5,10,15,20,30].includes(+p.thr)&&[10,15,30,60,120].includes(+p.cd)&&Array.isArray(p.on)
+  ).map(p=>({n:p.n.trim(),thr:+p.thr,cd:+p.cd,on:Array.from(new Set(p.on.filter(id=>ids.has(id))))})).filter(p=>p.on.length>=2):[];
+  const enabled=Array.isArray(data.enabledServers)?Array.from(new Set(data.enabledServers.filter(id=>ids.has(id)))):null;
+  const logs=Array.isArray(data.switchLog)?data.switchLog.filter(l=>
+   l&&Number.isFinite(+l.t)&&typeof l.f==='string'&&typeof l.to==='string'&&typeof l.r==='string'
+  ).map(l=>({t:+l.t,f:l.f,to:l.to,r:l.r})):[];
+  if(typeof data.auto==='boolean')S.auto=data.auto;
+  if([5,10,15,20,30].includes(+data.threshold))S.thr=+data.threshold;
+  if([10,15,30,60,120].includes(+data.cooldown))S.cd=+data.cooldown;
+  if(enabled&&enabled.length>=2)SV.forEach(v=>v.enabled=enabled.includes(v.id));
+  PR.push(...custom);
+  S.log=logs;
+  if(Number.isInteger(+data.profileIndex)&&+data.profileIndex>=0&&+data.profileIndex<PR.length)S.pi=+data.profileIndex;
+  if(ids.has(data.activeId)&&get(data.activeId).enabled)S.act=data.activeId;
+  else if(!get(S.act).enabled)S.act=SV.find(v=>v.enabled).id;
+ }catch(error){console.error('State restore failed',error);toast('تعذر استعادة الحالة المحفوظة')}
+}
+function persistState(){
+ const value={
+  activeId:S.act,auto:S.auto,threshold:S.thr,cooldown:S.cd,
+  enabledServers:SV.filter(v=>v.enabled).map(v=>v.id),
+  customProfiles:PR.slice(3).map(p=>({n:p.n,thr:p.thr,cd:p.cd,on:p.on})),
+  switchLog:S.log,profileIndex:S.pi
+ };
+ const serialized=JSON.stringify(value);
+ if(serialized===lastStoredState)return;
+ try{localStorage.setItem(STORAGE_KEY,serialized);lastStoredState=serialized}
+ catch(error){console.error('State persistence failed',error);if(!$('toast').classList.contains('show'))toast('تعذر حفظ الحالة محلياً')}
+}
+restorePersistentState();
+const need=()=>S.game?5:3;
+const cdLeft=()=>Math.max(0,S.cd*1000-(Date.now()-S.lastSw));
+const score=v=>v.ep===null?Infinity:v.ep+2*v.ej+8*v.loss;
+
+function makeDnsQuery(){
+ const name='example.com',labels=name.split('.'),length=12+labels.reduce((n,label)=>n+label.length+1,1)+4;
+ const packet=new Uint8Array(length),view=new DataView(packet.buffer);
+ const id=new Uint16Array(1);
+ if(window.crypto&&window.crypto.getRandomValues)window.crypto.getRandomValues(id);else id[0]=Math.random()*65536;
+ view.setUint16(0,id[0]);view.setUint16(2,0x0100);view.setUint16(4,1);
+ let offset=12;
+ labels.forEach(label=>{packet[offset++]=label.length;for(let i=0;i<label.length;i++)packet[offset++]=label.charCodeAt(i)});
+ packet[offset++]=0;packet[offset++]=0;packet[offset++]=1;packet[offset++]=0;packet[offset++]=1;
+ return{packet,id:id[0]};
+}
+async function probeDoh(server){
+ const query=makeDnsQuery(),controller=new AbortController(),started=performance.now();
+ const timeout=setTimeout(()=>controller.abort(),1500);
+ try{
+  const response=await fetch(server.dohUrl,{
+   method:'POST',mode:'cors',cache:'no-store',signal:controller.signal,
+   headers:{'content-type':'application/dns-message','accept':'application/dns-message'},
+   body:query.packet
+  });
+  if(!response.ok)throw new Error('DoH HTTP '+response.status);
+  const bytes=await response.arrayBuffer();
+  if(bytes.byteLength<12)throw new Error('Invalid DNS response');
+  const reply=new DataView(bytes);
+  const flags=reply.getUint16(2);
+  if(reply.getUint16(0)!==query.id||(flags&0x8000)===0||(flags&0x000f)!==0)throw new Error('Invalid DNS response');
+  return{p:performance.now()-started,source:'doh'};
+ }finally{clearTimeout(timeout)}
+}
+async function probeFallback(server){
+ let lastError;
+ for(const ip of [server.primaryIp,server.secondaryIp]){
+  const controller=new AbortController(),started=performance.now();
+  const timeout=setTimeout(()=>controller.abort(),800);
+  try{
+   const response=await fetch('https://'+ip+'/',{
+    method:'GET',mode:'no-cors',cache:'no-store',signal:controller.signal
+   });
+   if(response.type!=='opaque'&&!response.ok)throw new Error('Endpoint HTTP '+response.status);
+   return{p:performance.now()-started,source:'fetch'};
+  }catch(error){lastError=error}
+  finally{clearTimeout(timeout)}
+ }
+ throw lastError||new Error('No DNS probe endpoint available');
+}
+async function probeServer(server){
+ let dohError=null;
+ if(server.dohUrl){
+  try{return await probeDoh(server)}catch(error){dohError=error}
+ }
+ try{return await probeFallback(server)}
+ catch(error){return{p:null,source:null,error:error.name||'NetworkError',dohError:dohError&&dohError.name}}
+}
+function recordProbe(server,observation){
+ const lost=observation.p===null;
+ server.lw.push(lost?1:0);if(server.lw.length>30)server.lw.shift();
+ server.loss=server.lw.reduce((sum,value)=>sum+value,0)/server.lw.length*100;
+ if(lost){server.lastError=observation.error;return{p:null,j:server.ej,lost:true}}
+ const hasPrevious=server.last!==null;
+ const jitter=hasPrevious?Math.abs(observation.p-server.last):0;
+ server.last=observation.p;server.probeSource=observation.source;
+ server.pings.push(observation.p);if(server.pings.length>30)server.pings.shift();
+ if(hasPrevious){server.jHistory.push(jitter);if(server.jHistory.length>29)server.jHistory.shift()}
+ server.ep=server.pings.reduce((sum,value)=>sum+value,0)/server.pings.length;
+ server.ej=server.jHistory.length?server.jHistory.reduce((sum,value)=>sum+value,0)/server.jHistory.length:0;
+ server.lastError=null;
+ return{p:observation.p,jitter:server.ej,lost:false};
+}
+async function probeServers(servers){
+ const results=[],batchSize=6;
+ for(let start=0;start<servers.length;start+=batchSize){
+  const batch=servers.slice(start,start+batchSize);
+  const observations=await Promise.all(batch.map(server=>probeServer(server)));
+  observations.forEach((observation,index)=>results.push({server:batch[index],measurement:recordProbe(batch[index],observation)}));
+ }
+ return results;
+}
+
+function best(){
+  let b=null;
+  SV.forEach(v=>{if(v.on&&v.id!==S.act&&(!b||score(v)<score(b)))b=v});
+  return b;
+}
+function invokeNative(method,server){
+ const bridge=window.AlWahshNative;
+ if(!bridge)return;
+ if(typeof bridge[method]!=='function'){toast('وظيفة '+method+' غير متاحة في التطبيق');return}
+ let result;
+ try{
+  result=method==='stopVpn'?bridge.stopVpn():bridge[method](server.primaryIp,server.secondaryIp,server.name);
+ }catch(error){console.error('Android bridge call failed: '+method,error);toast('تعذر تنفيذ طلب الاتصال عبر التطبيق');return}
+ if(result&&typeof result.then==='function')result.catch(error=>{
+  console.error('Android bridge call failed: '+method,error);toast('فشل طلب الاتصال عبر التطبيق');
+ });
+}
+function updateConnectionBadge(isConnected){
+ const badge=$('conn');
+ badge.textContent=isConnected?'متصل':'غير متصل';
+ badge.className='chip '+(isConnected?'connected':'disconnected');
+}
+window.onNativeVpnStateChanged=function(isConnected,activeIp){
+ updateConnectionBadge(isConnected===true);
+ if(typeof activeIp==='string')$('conn').title=(isConnected?'متصل عبر ':'غير متصل · آخر عنوان ')+activeIp;
+};
+function doSwitch(id,reason,imp){
+  const f=get(S.act),t=get(id);
+  if(!f||!t)return;
+  S.log.unshift({t:Date.now(),f:f.n,to:t.n,r:reason});
+  S.act=id;S.lastSw=Date.now();S.streak=0;S.cand=null;S.switches++;
+  S.raw=null;S.hp=[];S.hj=[];
+  if(imp>0)S.gain+=imp;
+  invokeNative('switchDns',t);
+  toast('تم التبديل إلى '+t.n);
+}
+function check(force){
+  const a=get(S.act),b=best();
+  if(!b)return;
+  const current=score(a),candidate=score(b);
+  if(current===Infinity&&candidate===Infinity){S.imp=0;S.streak=0;S.cand=null;return}
+  S.imp=current===Infinity?100:(current-candidate)/current*100;
+  if(S.imp>=S.thr){S.streak=(S.cand===b.id)?S.streak+1:1;S.cand=b.id}
+  else{S.streak=0;S.cand=b.id}
+  if(!S.auto||(!S.run&&!force)||cdLeft()>0)return;
+  if(S.imp>=S.thr&&(force||S.streak>=need())){
+    doSwitch(b.id,(force?'فحص فوري: ':'')+'تحسّن '+S.imp.toFixed(0)+'% خلال '+(force?1:S.streak)+' قراءة',S.imp);
+  }
+}
+let tickPromise=null;
+function tick(force){
+ if(tickPromise){
+  if(!force)return tickPromise;
+  return tickPromise.then(result=>{check(true);render();draw();return result});
+ }
+ const targets=(S.run||force?SV.filter(server=>server.enabled):[get(S.act)]).filter(Boolean);
+ targets.sort((a,b)=>(a.id===S.act?-1:0)-(b.id===S.act?-1:0));
+ const activeAtStart=S.act;
+ let next=0;
+ const worker=async()=>{
+  while(next<targets.length){
+   const server=targets[next++];
+   const measurement=recordProbe(server,await probeServer(server));
+   if(server.id!==S.act)continue;
+   S.probes++;S.raw=measurement;
+   if(!measurement.lost){
+    S.successes++;S.hp.push(measurement.p);S.hj.push(measurement.jitter);
+    if(S.hp.length>60){S.hp.shift();S.hj.shift()}
+    S.sumP+=measurement.p;S.sumJ+=measurement.jitter;
+    S.minP=Math.min(S.minP,measurement.p);S.maxP=Math.max(S.maxP,measurement.p);
+   }
+   render();draw();
+  }
+ };
+ const task=(async()=>{
+  try{
+   await Promise.all(Array.from({length:Math.min(6,targets.length)},worker));
+   check(!!force);
+   if(S.act!==activeAtStart)S.raw=null;
+   render();draw();
+   return S.raw;
+  }finally{if(tickPromise===task)tickPromise=null}
+ })();
+ tickPromise=task;
+ return task;
+}
+function loop(){
+  if(!S.run)return;
+  tick(false).catch(error=>{console.error('DNS probe cycle failed',error);toast('تعذر إكمال فحص الخوادم')});
+  S.timer=setTimeout(loop,S.game?Math.min(S.interval,1500):S.interval);
+}
+async function quick(){
+  const before=S.act;
+  try{
+   await tick(true);
+   const a=get(S.act);
+   if(S.act===before)toast(cdLeft()>0&&S.auto?'التبريد فعّال — المسار الحالي محفوظ':'تم تحديث القياس — '+a.n+' هو المسار الحالي');
+  }catch(error){console.error('Quick DNS probe failed',error);toast('تعذر قياس الخوادم حالياً')}
+}
+
+function render(){
+  const a=get(S.act),n=S.run;
+  const m=$('main');m.textContent=n?'إيقاف المحرك':'تشغيل التحسين الفوري';m.className=n?'run':'';
+  const st=$('st');st.textContent=n?'يعمل':'متوقف';st.className='chip'+(n?' on':'');
+  $('conn').className='chip '+($('conn').textContent==='متصل'?'connected':'disconnected');
+  $('gm').style.display=S.game?'':'none';
+  $('pf').textContent='الملف: '+PR[S.pi].n;
+  $('an').textContent=a.n;$('ar').textContent=a.ip+' · '+a.r;
+  const ideal=n&&S.auto&&S.imp<S.thr;
+  const rt=$('rt');rt.textContent=ideal?'المسار المثالي مُفعّل':'وضع المراقبة';rt.className='chip'+(ideal?' on':'');
+  const r=S.raw,hasSamples=a.lw.length>0;
+  $('al').textContent=hasSamples?a.loss.toFixed(1)+'%':'--';
+  $('aj').textContent=a.ep===null?'--':a.ej.toFixed(1);
+  const status=$('as');
+  status.textContent=!hasSamples?'--':a.loss>3?'متقطع':a.ep===null?'غير متاح':'ممتاز';
+  status.className=a.loss>3?'bad':a.ep===null?'warn':'good';
+  if(r&&!r.lost){
+    $('ap').textContent=r.p.toFixed(0);$('pv').textContent=r.p.toFixed(0);
+    $('jv').textContent=r.jitter.toFixed(0);
+    const d=(arr,el)=>{
+      if(arr.length<2){el.textContent='--';el.className='sub';return}
+      const delta=arr[arr.length-1]-arr[arr.length-2];
+      el.textContent=(delta<=0?'▼':'▲')+' '+Math.abs(delta).toFixed(1);
+      el.className='sub '+(delta<=0?'good':'bad');
+    };
+    d(S.hp,$('dp'));d(S.hj,$('dj'));
+  }else{
+    $('ap').textContent='--';$('pv').textContent='--';$('jv').textContent='--';
+    $('dp').textContent='--';$('dj').textContent='--';
+  }
+  $('ca').checked=S.auto;$('ae').textContent=S.auto?(S.run?'يعمل الآن':'مفعّل'):'معطّل';
+  $('ct').value=S.thr;$('cc').value=S.cd;
+  const c=get(S.cand);
+  $('cn').textContent=c&&S.imp>0?'المرشح: '+c.n+' (+'+S.imp.toFixed(0)+'%) · قراءات '+Math.min(S.streak,need())+'/'+need():'لا يوجد مرشح أفضل حالياً';
+  const l=cdLeft(),cl=$('cl');
+  cl.textContent=l>0?'تبريد '+Math.ceil(l/1000)+' ث':'جاهز';cl.className='chip'+(l>0?' wr':' on');
+  $('tg').className='tile'+(S.game?' on':'');
+  $('tgs').textContent=S.game?'نشطة — عينات مستقرة':'وضع الأداء العالي';
+  $('tls').textContent=S.log.length+' عملية تبديل';
+  if(S.view==='stats')show();
+  persistState();
+}
+function draw(){
+  const c=$('cv'),d=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+  if(!w)return;
+  const pixelWidth=Math.round(w*d),pixelHeight=Math.round(h*d);
+  if(c.width!==pixelWidth||c.height!==pixelHeight){c.width=pixelWidth;c.height=pixelHeight}
+  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+  const maxValue=Math.max(50,...S.hp,...S.hj),scale=Math.max(60,Math.ceil(maxValue/20)*20);
+  const left=27,right=44,top=10,bottom=h-9,plotWidth=Math.max(1,w-left-right),plotHeight=bottom-top;
+  const yFor=value=>bottom-(value/scale)*plotHeight;
+  x.font='9px Cairo,sans-serif';x.textAlign='left';x.textBaseline='middle';
+  x.fillStyle='#78929d';x.strokeStyle='rgba(43,91,97,.48)';x.lineWidth=1;
+  for(let value=10;value<=scale;value+=20){
+    const y=yFor(value);
+    x.fillText(String(value),3,y);
+    x.beginPath();x.moveTo(left,y);x.lineTo(w-right,y);x.stroke();
+  }
+  const ln=(arr,col)=>{
+    if(!arr.length)return;
+    x.strokeStyle=col;x.lineWidth=2;x.lineJoin='round';x.lineCap='round';x.beginPath();
+    arr.forEach((v,i)=>{const X=left+plotWidth*(1-(arr.length-1-i)/59),Y=yFor(v);i?x.lineTo(X,Y):x.moveTo(X,Y)});
+    x.stroke();
+  };
+  ln(S.hj,css('--cyan'));ln(S.hp,css('--ac'));
+  if(S.hp.length){
+    const ping=S.hp[S.hp.length-1],jitter=S.hj[S.hj.length-1];
+    const badgeWidth=42,badgeHeight=17,badgeX=Math.max(left,Math.min(w-badgeWidth-2,w-right-2));
+    const clampY=y=>Math.max(top+badgeHeight/2,Math.min(bottom-badgeHeight/2,y));
+    let pingY=clampY(yFor(ping)),jitterY=clampY(yFor(jitter));
+    if(Math.abs(pingY-jitterY)<badgeHeight+2){
+      const moved=clampY(pingY-badgeHeight-3);
+      if(Math.abs(moved-jitterY)>=badgeHeight+2)pingY=moved;
+      else jitterY=clampY(pingY+badgeHeight+3);
+    }
+    const badge=(value,y,bg,color)=>{
+      x.fillStyle=bg;x.beginPath();x.roundRect(badgeX,y-badgeHeight/2,badgeWidth,badgeHeight,4);x.fill();
+      x.fillStyle=color;x.font='600 9px Cairo,sans-serif';x.textAlign='center';x.textBaseline='middle';
+      x.fillText(value.toFixed(0)+' ms',badgeX+badgeWidth/2,y);
+    };
+    badge(ping,pingY,'rgba(0,245,160,.2)',css('--ac'));
+    badge(jitter,jitterY,'rgba(0,217,245,.2)',css('--cyan'));
+  }
+}
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+const opts=(arr,cur,f)=>arr.map(v=>'<option value="'+v+'"'+(v==cur?' selected':'')+'>'+f(v)+'</option>').join('');
+const tm=t=>new Date(t).toLocaleTimeString('en-GB');
+
+async function benchRun(){
+  if(S.benchProgress&&S.benchProgress.running)return;
+  const servers=SV.slice();
+  S.bench=[];S.benchFilter='all';S.benchProgress={done:0,total:servers.length,running:true};if(S.view==='bench')show();
+  const batchSize=6;
+  try{
+   for(let start=0;start<servers.length;start+=batchSize){
+    const batch=servers.slice(start,start+batchSize);
+    const results=await Promise.all(batch.map(async server=>{
+     const ping=[],jitter=[];let lost=0,previous=null;
+     for(let i=0;i<3;i++){
+      const measurement=recordProbe(server,await probeServer(server));
+      if(measurement.lost){lost++;continue}
+      ping.push(measurement.p);
+      if(previous!==null)jitter.push(Math.abs(measurement.p-previous));
+      previous=measurement.p;
+     }
+     const averagePing=ping.length?ping.reduce((sum,value)=>sum+value,0)/ping.length:null;
+     const averageJitter=jitter.length?jitter.reduce((sum,value)=>sum+value,0)/jitter.length:0;
+     const loss=lost/3*100;
+     return{id:server.id,n:server.name,r:server.region,group:server.group,p:averagePing,j:averageJitter,l:loss,s:averagePing===null?Infinity:averagePing+2*averageJitter+8*loss};
+    }));
+    S.bench=S.bench.concat(results).sort((a,b)=>a.s-b.s);
+    S.benchProgress.done=Math.min(start+batch.length,servers.length);
+    if(S.view==='bench')show();
+    await new Promise(resolve=>setTimeout(resolve,16));
+   }
+  }catch(error){
+   console.error('DNS benchmark failed',error);toast('تعذر إكمال فحص الخوادم');
+  }finally{
+   S.benchProgress.running=false;if(S.view==='bench')show();
+  }
+}
+function uptime(){const ms=S.runMs+(S.run?Date.now()-S.since:0),s=ms/1000|0;return((s/60)|0)+'د '+(s%60)+'ث'}
+
+const V={
+ bench:()=>{
+   const progress=S.benchProgress;
+   const groups=[['all','الكل'],['Europe','أوروبا'],['MENA','الشرق الأوسط'],['other','أمريكا وآسيا']];
+   const filtered=(S.bench||[]).filter(b=>S.benchFilter==='all'||(S.benchFilter==='other'?b.group==='North America'||b.group==='Asia':b.group===S.benchFilter));
+   const filterHtml='<div class="bench-filters">'+groups.map(g=>'<button class="btn'+(S.benchFilter===g[0]?' active':'')+'" data-a="benchfilter" data-v="'+g[0]+'">'+g[1]+'</button>').join('')+'</div>';
+   const progressHtml=progress?'<div class="bench-progress"><div class="bench-progress-label"><span>'+(progress.running?'جارٍ فحص الخوادم…':'اكتمل الفحص')+'</span><span>'+progress.done+' / '+progress.total+'</span></div><div class="bench-progress-track"><div class="bench-progress-fill" style="width:'+(progress.total?Math.round(progress.done/progress.total*100):0)+'%"></div></div></div>':'';
+   const rows=filtered.map((b,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(b.n)+'<div class="sub">'+esc(b.r)+'</div></td><td>'+(b.p===null?'—':b.p.toFixed(0)+' ms')+'</td><td>'+(b.p===null?'—':b.j.toFixed(1)+' ms')+'</td><td>'+b.l.toFixed(0)+'%</td><td>'+
+    (b.id===S.act?'<span class="chip on">نشط</span>':'<button class="btn" data-a="sw" data-v="'+b.id+'">تفعيل</button>')+'</td></tr>').join('');
+   return['فحص الخوادم','<button class="btn p" data-a="runbench"'+(progress&&progress.running?' disabled':'')+' style="width:100%;margin-bottom:8px">'+(progress&&progress.running?'جارٍ الفحص…':'ابدأ فحص جميع الخوادم')+'</button>'+
+    progressHtml+(S.bench?filterHtml+'<div class="tw"><table class="bench-table"><thead><tr><th>#</th><th>الاسم / المنطقة</th><th>Ping</th><th>Jitter</th><th>فقد</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>':'<div class="sub">لم يتم الفحص بعد.</div>')];
+ },
+ net:()=>['إعدادات الشبكة','<div class="sub" style="margin-bottom:6px">الخوادم المسموح بها (حد أدنى 2)</div>'+
+  SV.map(v=>'<div class="row"><span>'+esc(v.name)+'<div class="sub">'+esc(v.primaryIp)+' · '+esc(v.secondaryIp)+' · '+esc(v.region)+' · '+esc(v.group)+'</div></span><label class="sw"><input type="checkbox" data-c="srv" data-id="'+v.id+'"'+(v.enabled?' checked':'')+'><i></i></label></div>').join('')+
+  '<div class="row"><span>فاصل الفحص</span><select data-c="int">'+opts([1000,2000,3000,5000],S.interval,v=>v/1000+' ث')+'</select></div>'],
+ prof:()=>['إدارة الملفات التعريف',PR.map((p,i)=>'<div class="row"><span>'+esc(p.n)+(i===S.pi?' <span class="chip on">الحالي</span>':'')+'<div class="sub">حد ≥ '+p.thr+'% · تبريد '+p.cd+'ث · '+p.on.length+' خوادم</div></span>'+
+  (i===S.pi?'':'<button class="btn" data-a="prof" data-v="'+i+'">تبديل</button>')+'</div>').join('')+
+  '<div style="display:flex;gap:6px;margin-top:10px"><input type="text" id="pn" placeholder="اسم ملف جديد" style="flex:1"><button class="btn p" data-a="saveprof">حفظ</button></div><div class="sub" style="margin-top:4px">يحفظ الحد والتبريد والخوادم المفعّلة حالياً.</div>'],
+ log:()=>['سجل التبديل',S.log.length?'<div class="tw"><table><tr><th>الوقت</th><th>من</th><th>إلى</th><th>السبب</th></tr>'+
+  S.log.map(l=>'<tr><td>'+tm(l.t)+'</td><td>'+esc(l.f)+'</td><td>'+esc(l.to)+'</td><td style="white-space:normal">'+esc(l.r)+'</td></tr>').join('')+'</table></div>':'<div class="sub">لا توجد عمليات تبديل بعد. شغّل المحرك وانتظر.</div>'],
+ stats:()=>['إحصائيات الجلسة',[
+  ['مدة التشغيل',uptime()],['عدد الفحوصات',S.probes],['عمليات التبديل',S.switches],
+  ['متوسط Ping',S.successes?(S.sumP/S.successes).toFixed(1)+' ms':'--'],['أقل / أعلى Ping',S.successes?S.minP.toFixed(0)+' / '+S.maxP.toFixed(0)+' ms':'--'],
+  ['متوسط Jitter',S.successes?(S.sumJ/S.successes).toFixed(1)+' ms':'--'],['متوسط التحسين لكل تبديل',S.switches?(S.gain/S.switches).toFixed(0)+'%':'--']
+  ].map(r=>'<div class="row"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')],
+ info:()=>['معلومات','<div class="row"><span>الإصدار</span><b>0.2</b></div><div class="row"><span>نوع البيانات</span><b>قياس DNS مباشر</b></div>'+
+  '<p class="sub">يقيس المحرك زمن استجابة DNS-over-HTTPS لطلب A تجريبي، ويحسب الجيتر من متوسط الفروق المطلقة بين القياسات المتتالية وفقد الحزم من آخر 30 محاولة.</p>'+
+  '<p class="sub">تحتاج قياسات المتصفح إلى اتصال إنترنت وسياسة CORS تسمح بطلبات DoH. عند تعذرها يجرب التطبيق اتصال HTTPS مباشر بعناوين الخادم؛ هذا البديل يقيس الوصول إلى HTTPS ولا يمثل استعلام DNS خاماً. قد تكون أسماء المناطق تقريبية لأن مزودي DNS يستخدمون عناوين anycast.</p>'+
+  '<p class="sub">يستطيع تطبيق Android تمرير طلبات VPN وDNS عبر الجسر الأصلي، مع بقاء إذن VPN وتأكيد المستخدم ضمن مسؤولية التطبيق الأصلي.</p>']
+};
+function show(){
+  if(!S.view)return;
+  const [t,b]=V[S.view]();
+  $('sb').innerHTML='<h3>'+t+'<button class="btn" data-a="close">إغلاق</button></h3>'+b;
+  $('sheet').classList.add('open');
+}
+
+const A={
+ main(){
+   S.run=!S.run;
+   if(S.run){
+    S.since=Date.now();invokeNative('startVpn',get(S.act));render();loop();
+   }else{
+    S.runMs+=Date.now()-S.since;clearTimeout(S.timer);invokeNative('stopVpn');render();
+   }
+ },
+ quick,
+ game(){S.game=!S.game;S.streak=0;toast(S.game?'بدأت جلسة اللعب: عينات مستقرة':'انتهت جلسة اللعب');render()},
+ open(v){S.view=v;show()},
+ close(){S.view=null;$('sheet').classList.remove('open')},
+ runbench(){benchRun()},
+ benchfilter(group){S.benchFilter=group;show()},
+ sw(id){const v=get(id);if(v)v.on=true;doSwitch(id,'تبديل يدوي من فحص الخوادم',0);show();render()},
+ prof(i){
+   const p=PR[i];S.pi=+i;S.thr=p.thr;S.cd=p.cd;SV.forEach(v=>v.on=p.on.includes(v.id));
+   if(!get(S.act).on){const b=best();if(b)doSwitch(b.id,'تغيير الملف: '+p.n,0)}
+   toast('تم تطبيق الملف: '+p.n);show();render();
+ },
+ saveprof(){
+   const n=$('pn').value.trim();if(!n)return toast('أدخل اسماً للملف');
+   PR.push({n,thr:S.thr,cd:S.cd,on:SV.filter(v=>v.on).map(v=>v.id)});
+   S.pi=PR.length-1;toast('تم حفظ الملف');show();render();
+ }
+};
+const C={
+ auto:v=>{S.auto=v},
+ thr:v=>{S.thr=+v;S.streak=0},
+ cd:v=>{S.cd=+v},
+ int:v=>{S.interval=+v},
+ srv(v,el){
+   const v0=get(el.dataset.id);
+   if(!v&&SV.filter(x=>x.on).length<=2){el.checked=true;return toast('يلزم خادمان على الأقل')}
+   v0.on=v;
+   if(!v&&S.act===v0.id){const b=best();if(b)doSwitch(b.id,'تعطيل الخادم النشط',0)}
+ }
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  if(b.id==='sheet'&&e.target!==b)return;
+  A[b.dataset.a](b.dataset.v);
+});
+document.addEventListener('change',e=>{
+  const el=e.target,k=el.dataset.c;if(!k)return;
+  C[k](el.type==='checkbox'?el.checked:el.value,el);render();
+});
+
+$('ct').innerHTML=opts([5,10,15,20,30],S.thr,v=>'≥ '+v+'%');
+$('cc').innerHTML=opts([10,15,30,60,120],S.cd,v=>v+' ث');
+render();draw();
+tick(false).catch(error=>{console.error('Initial DNS probe failed',error);toast('تعذر قياس خادم DNS النشط')});
+addEventListener('resize',draw);
+setInterval(()=>{if(!S.run)render()},1000);
+</script>
+</body>
+</html>
